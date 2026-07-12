@@ -325,7 +325,7 @@ export default function Login() {
 
             {isDemoMode && (
               <div className="mt-6 rounded-2xl bg-amber-500/10 p-4 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                Demo mode is active. Use the demo credentials from your <strong>.env</strong> file, or register a local account for offline testing.
+                Demo mode is active. Register a local account or sign in to continue.
               </div>
             )}
           </div>

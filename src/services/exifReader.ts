@@ -13,7 +13,13 @@ export interface ExifData {
 }
 
 export const extractImageMetadata = (file: File): Promise<ExifData> => {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
+    const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/avif", "image/heic"];
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      reject(new Error(`Unsupported file type: ${file.type}`));
+      return;
+    }
+
     const objectUrl = URL.createObjectURL(file);
     const img = new Image();
 

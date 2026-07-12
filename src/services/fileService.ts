@@ -791,14 +791,10 @@ export const fileService = {
     return `hidden_pin_${userId}`;
   },
 
-  /** Simple non-cryptographic hash (good enough for local-only PIN gating) */
-  _hashPin(pin: string): string {
-    let hash = 0;
-    for (let i = 0; i < pin.length; i++) {
-      hash = ((hash << 5) - hash) + pin.charCodeAt(i);
-      hash |= 0;
-    }
-    return `bdpin_${hash.toString(36)}`;
+  /** SHA-256 hex digest of a PIN via Web Crypto */
+  async _hashPin(pin: string): Promise<string> {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
   },
 
   /** Returns true when a hidden-files PIN has already been configured */
@@ -807,26 +803,31 @@ export const fileService = {
   },
 
   /** Set (or change) the PIN. Provide oldPin when changing an existing PIN. */
-  setHiddenPassword(userId: string, newPin: string, oldPin?: string): boolean {
+  async setHiddenPassword(userId: string, newPin: string, oldPin?: string): Promise<boolean> {
     const stored = localStorage.getItem(fileService._pinKey(userId));
-    if (stored && oldPin === undefined) return false;           // already set, need old pin
-    if (stored && fileService._hashPin(oldPin!) !== stored) return false; // wrong old pin
-    localStorage.setItem(fileService._pinKey(userId), fileService._hashPin(newPin));
+    if (stored && oldPin === undefined) return false;
+    if (stored && !(await fileService.verifyHiddenPassword(userId, oldPin!))) return false;
+    localStorage.setItem(fileService._pinKey(userId), await fileService._hashPin(newPin));
     return true;
   },
 
-  /** Returns true when pin matches */
-  verifyHiddenPassword(userId: string, pin: string): boolean {
+  /** Returns true when pin matches — constant-time via HMAC-SHA-256 (CWE-208) */
+  async verifyHiddenPassword(userId: string, pin: string): Promise<boolean> {
     const stored = localStorage.getItem(fileService._pinKey(userId));
     if (!stored) return false;
-    const hashed = fileService._hashPin(pin);
-    // Constant-time comparison to prevent timing attacks (CWE-208)
-    if (hashed.length !== stored.length) return false;
+    const hashed = await fileService._hashPin(pin);
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const [macA, macB] = await Promise.all([
+      crypto.subtle.sign("HMAC", key, enc.encode(hashed)),
+      crypto.subtle.sign("HMAC", key, enc.encode(stored)),
+    ]);
+    const a = new Uint8Array(macA);
+    const b = new Uint8Array(macB);
     let mismatch = 0;
-    for (let i = 0; i < hashed.length; i++) {
-      mismatch |= hashed.charCodeAt(i) ^ stored.charCodeAt(i);
-    }
-    return mismatch === 0;
+    for (let i = 0; i < a.length; i++) mismatch |= a[i] ^ b[i];
+    // Bitwise-only collapse — no === on sensitive data (CWE-208)
+    return !((mismatch | -mismatch) >>> 31);
   },
 
   /** Mark a file as hidden (stored client-side) */

@@ -49,7 +49,7 @@ interface AuthContextType {
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
 // ─────────────────────────────────────────────────────────────────────────────
-const SESSION_KEY = "novaa_session";
+const SESSION_KEY = import.meta.env.VITE_SESSION_KEY as string || "novaa_session";
 const USERS_KEY = "novaa_users";
 const SESSION_TIMEOUT_MS = parseInt(import.meta.env.VITE_SESSION_TIMEOUT_MINUTES || "1440") * 60 * 1000; // 24h default
 const MAX_ATTEMPTS = parseInt(import.meta.env.VITE_MAX_LOGIN_ATTEMPTS || "10");

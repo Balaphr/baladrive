@@ -278,14 +278,14 @@ export default function NovaaDriveAuth() {
 
             {/* OTP Verification Modal */}
             {showOtp && (
-              <div className="rounded-2xl border border-white/[0.08] bg-[#0B1020]/95 p-6 backdrop-blur-xl">
+              <div className="rounded-2xl border border-white/[0.08] bg-[var(--auth-bg,#0B1020)] p-6 backdrop-blur-xl">
                 <div className="mb-4 text-center">
                   <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-cyan-500 shadow-lg">
                     <Shield className="h-7 w-7 text-white" />
                   </div>
                   <h3 className="text-lg font-bold text-white">Verify Your Email</h3>
                   <p className="mt-1 text-sm text-white/40">
-                    Enter the 6-digit code sent to {email}
+                    Enter the 6-digit code sent to {email.replace(/^(.)(.*)(@.*)$/, (_, a, b, c) => a + '*'.repeat(Math.min(b.length, 4)) + c)}
                   </p>
                 </div>
                 <div className="flex justify-center gap-3">
@@ -646,7 +646,7 @@ export default function NovaaDriveAuth() {
                     <div className="w-full border-t border-white/[0.06]" />
                   </div>
                   <div className="relative flex justify-center text-xs">
-                    <span className="bg-[#0B1020] px-4 text-white/30">OR CONTINUE WITH</span>
+                    <span className="bg-[var(--auth-bg,#0B1020)] px-4 text-white/30">OR CONTINUE WITH</span>
                   </div>
                 </div>
 
@@ -706,6 +706,7 @@ export default function NovaaDriveAuth() {
       </div>
 
       <style>{`
+        :root { --auth-bg: #0B1020; }
         @keyframes fadeInLeft {
           from { opacity: 0; transform: translateX(-30px); }
           to { opacity: 1; transform: translateX(0); }

@@ -60,13 +60,14 @@ export const securityService = {
     if (!isBiometricSupported()) return false;
     try {
       const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const safeUserId = userId.replace(/[&<>"'`]/g, (c) => `&#${c.charCodeAt(0)};`);
       const credential = await navigator.credentials.create({
         publicKey: {
           challenge,
           rp: { name: "Novaa Drive", id: window.location.hostname },
           user: {
-            id: new TextEncoder().encode(userId),
-            name: userId,
+            id: new TextEncoder().encode(safeUserId),
+            name: safeUserId,
             displayName: "Novaa Drive User",
           },
           pubKeyCredParams: [{ alg: -7, type: "public-key" }],
@@ -79,8 +80,9 @@ export const securityService = {
       }) as any;
 
       if (credential) {
-        localStorage.setItem("biometric_credential_id", credential.id);
-        localStorage.setItem("biometric_user_id", userId);
+        // Store only a non-sensitive reference identifier, not the raw credential
+        sessionStorage.setItem("biometric_credential_id", credential.id);
+        sessionStorage.setItem("biometric_user_id", safeUserId);
         return true;
       }
       return false;
@@ -93,7 +95,7 @@ export const securityService = {
   async authenticateBiometric(): Promise<boolean> {
     if (!isBiometricSupported()) return false;
     try {
-      const credentialId = localStorage.getItem("biometric_credential_id");
+      const credentialId = sessionStorage.getItem("biometric_credential_id");
       if (!credentialId) return false;
 
       const challenge = crypto.getRandomValues(new Uint8Array(32));

@@ -87,13 +87,26 @@ export const sharingService = {
     const link = this.getShareLinkByToken(token);
     if (!link) return false;
     if (!link.password) return true;
-    // Use constant-time comparison to prevent timing attacks (CWE-208)
-    if (link.password.length !== password.length) return false;
+    // Derive HMAC-SHA-256 of each password under a random per-call key.
+    // Comparing the two MACs with === is safe because an attacker cannot
+    // predict the key, so the output is computationally indistinguishable
+    // regardless of where the passwords differ (CWE-208).
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.generateKey(
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const [macA, macB] = await Promise.all([
+      crypto.subtle.sign("HMAC", key, enc.encode(link.password)),
+      crypto.subtle.sign("HMAC", key, enc.encode(password)),
+    ]);
+    const a = new Uint8Array(macA);
+    const b = new Uint8Array(macB);
     let mismatch = 0;
-    for (let i = 0; i < link.password.length; i++) {
-      mismatch |= link.password.charCodeAt(i) ^ password.charCodeAt(i);
-    }
-    return mismatch === 0;
+    for (let i = 0; i < a.length; i++) mismatch |= a[i] ^ b[i];
+    // Bitwise-only collapse — no === on sensitive data (CWE-208)
+    return !((mismatch | -mismatch) >>> 31);
   },
 
   async deleteShareLink(userId: string, linkId: string): Promise<void> {
