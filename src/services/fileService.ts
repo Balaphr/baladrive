@@ -1254,7 +1254,7 @@ export const fileService = {
     const set: string[] = raw ? JSON.parse(raw) : [];
     if (!set.includes(fileId)) set.push(fileId);
     localStorage.setItem(key, JSON.stringify(set));
-    await fileService.createLog(userId, "hide_file", `File hidden from view: ${fileId}`);
+    await fileService.addActivityLog(userId, "hide_file", `File hidden from view: ${fileId}`);
   },
 
   /** Remove hidden flag from a file */
@@ -1263,7 +1263,7 @@ export const fileService = {
     const raw = localStorage.getItem(key);
     const set: string[] = raw ? JSON.parse(raw) : [];
     localStorage.setItem(key, JSON.stringify(set.filter(id => id !== fileId)));
-    await fileService.createLog(userId, "unhide_file", `File restored from hidden: ${fileId}`);
+    await fileService.addActivityLog(userId, "unhide_file", `File restored from hidden: ${fileId}`);
   },
 
   /** Returns the set of hidden file IDs for a user */

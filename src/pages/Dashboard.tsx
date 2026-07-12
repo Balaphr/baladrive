@@ -53,7 +53,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
 
   // Data state
-  const [stats, setStats] = useState({
+  const [stats, setStats] = useState<{ used: number; limit: number; fileCount: number; categoryBreakdown: Record<string, number> }>({
     used: 0, limit: 200 * 1024 * 1024 * 1024, fileCount: 0,
     categoryBreakdown: { photo: 0, video: 0, audio: 0, document: 0, archive: 0, other: 0 }
   });

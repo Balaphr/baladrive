@@ -300,8 +300,6 @@ export default function HiddenFiles() {
         <FileViewer
           file={preview}
           onClose={() => setPreview(null)}
-          onNext={undefined}
-          onPrev={undefined}
         />
       )}
 
