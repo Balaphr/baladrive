@@ -1,5 +1,5 @@
 import React, { useState, useCallback, memo, useRef, useEffect, lazy } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import NovaaLayout from "./components/NovaaLayout";
@@ -264,6 +264,7 @@ const AppContent = memo(function AppContent() {
   const { user, loading } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [externalFiles, setExternalFiles] = useState<FileList | null>(null);
+  const [searchParams] = useSearchParams();
   
   // Storage Quotas Refresh Triggers
   const [storageRefreshKey, setStorageRefreshKey] = useState(0);
@@ -282,23 +283,20 @@ const AppContent = memo(function AppContent() {
     return <AuthLoadingScreen />;
   }
 
-  // Redirect to shared landing page if token is present in the URL
-  const hasSharedToken = window.location.search.includes("token=");
+  const hasSharedToken = searchParams.has("token");
 
   if (!user && !hasSharedToken) {
     return <NovaaDriveAuth />;
   }
 
   return (
-    <BrowserRouter>
-      <AnimatedRoutes
-        searchQuery={searchQuery}
-        externalFiles={externalFiles}
-        setExternalFiles={setExternalFiles}
-        handleRefreshStorage={handleRefreshStorage}
-        onSearchChange={handleSearchChange}
-      />
-    </BrowserRouter>
+    <AnimatedRoutes
+      searchQuery={searchQuery}
+      externalFiles={externalFiles}
+      setExternalFiles={setExternalFiles}
+      handleRefreshStorage={handleRefreshStorage}
+      onSearchChange={handleSearchChange}
+    />
   );
 });
 
@@ -321,7 +319,9 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <AppContent />
+          <BrowserRouter>
+            <AppContent />
+          </BrowserRouter>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

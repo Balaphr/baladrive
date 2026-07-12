@@ -1,6 +1,7 @@
 /* eslint-disable react/only-export-components */
 "use client";
 import React, { createContext, useContext, useState, useEffect } from "react";
+import { DEMO_USER } from "../config/credentials";
 
 interface AuthUser {
   id: string;
@@ -68,6 +69,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
+      // Seed demo user so credentials work on every environment
+      const users = getLocalUsers();
+      const exists = users.some((u) => u.id === DEMO_USER.id);
+      if (!exists) {
+        users.push(DEMO_USER);
+        localStorage.setItem("local_users", JSON.stringify(users));
+      }
+
       const stored = localStorage.getItem("local_session");
       if (stored) {
         setUser(JSON.parse(stored));

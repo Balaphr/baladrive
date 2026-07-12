@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { fileService, FileItem } from "../services/fileService";
+import { productivityService, TodoItem, CalendarEvent, Reminder } from "../services/productivityService";
 import NovaaLogo from "../components/auth/NovaaLogo";
 import FileViewer from "../components/FileViewer";
 import ActivityTimeline from "../components/dashboard/ActivityTimeline";
@@ -636,6 +637,157 @@ const ConnectedDevicesWidget = memo(function ConnectedDevicesWidget() {
   );
 });
 
+// ── Productivity Widget ────────────────────────────────────────────
+const ProductivityWidget = memo(function ProductivityWidget({ userId }: { userId: string }) {
+  const [tab, setTab] = useState<'todos' | 'reminders' | 'events'>('todos');
+  const [todos, setTodos] = useState<TodoItem[]>([]);
+  const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [newTodo, setNewTodo] = useState('');
+
+  useEffect(() => {
+    setTodos(productivityService.getTodos(userId).slice(0, 6));
+    setReminders(productivityService.getReminders(userId).filter(r => !r.completed).slice(0, 5));
+    const today = new Date().toISOString().split('T')[0];
+    setEvents(productivityService.getEvents(userId).filter(e => e.date >= today).slice(0, 5));
+  }, [userId]);
+
+  const addTodo = () => {
+    if (!newTodo.trim()) return;
+    const t = productivityService.createTodo(userId, { text: newTodo.trim(), completed: false, priority: 'medium', dueDate: null, category: 'General' });
+    setTodos(prev => [t, ...prev].slice(0, 6));
+    setNewTodo('');
+  };
+
+  const toggleTodo = (id: string) => {
+    productivityService.toggleTodo(userId, id);
+    setTodos(prev => prev.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+  };
+
+  const priorityColor = (p: string) => p === 'high' ? 'text-red-400' : p === 'medium' ? 'text-amber-400' : 'text-emerald-400';
+
+  const tabs = [
+    { key: 'todos', label: 'Todos', count: todos.filter(t => !t.completed).length },
+    { key: 'reminders', label: 'Reminders', count: reminders.length },
+    { key: 'events', label: 'Events', count: events.length },
+  ] as const;
+
+  return (
+    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-purple-500 to-cyan-500 shadow-lg">
+          <Zap className="h-3.5 w-3.5 text-white" />
+        </div>
+        <h3 className="text-xs font-bold text-white/80">Productivity</h3>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-1 mb-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-1">
+        {tabs.map(t => (
+          <button key={t.key} onClick={() => setTab(t.key)}
+            className={`flex flex-1 items-center justify-center gap-1 rounded-lg py-1.5 text-[9px] font-semibold transition-all ${
+              tab === t.key ? 'bg-gradient-to-r from-purple-500 to-cyan-500 text-white shadow' : 'text-white/40 hover:text-white/60'
+            }`}>
+            {t.label}
+            {t.count > 0 && <span className={`rounded-full px-1 text-[8px] font-bold ${ tab === t.key ? 'bg-white/20' : 'bg-white/[0.06]'}`}>{t.count}</span>}
+          </button>
+        ))}
+      </div>
+
+      {/* Todos */}
+      {tab === 'todos' && (
+        <div className="space-y-1.5">
+          <div className="flex gap-2 mb-2">
+            <input value={newTodo} onChange={e => setNewTodo(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && addTodo()}
+              placeholder="Add a task..."
+              className="flex-1 rounded-lg border border-white/[0.06] bg-white/[0.04] px-3 py-1.5 text-xs text-white outline-none placeholder:text-white/20 focus:border-purple-500/30" />
+            <button onClick={addTodo} className="rounded-lg bg-gradient-to-r from-purple-500 to-cyan-500 px-3 py-1.5 text-xs font-bold text-white shadow-lg">+</button>
+          </div>
+          {todos.length === 0 && <p className="py-4 text-center text-[10px] text-white/20">No tasks yet</p>}
+          {todos.map(t => (
+            <button key={t.id} onClick={() => toggleTodo(t.id)}
+              className="flex w-full items-center gap-2.5 rounded-xl border border-transparent p-2 transition hover:border-white/[0.06] hover:bg-white/[0.03]">
+              <span className={`flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full border ${
+                t.completed ? 'border-emerald-500 bg-emerald-500/20' : 'border-white/20'
+              }`}>
+                {t.completed && <CheckCircle2 className="h-3 w-3 text-emerald-400" />}
+              </span>
+              <span className={`flex-1 text-left text-[10px] font-medium ${ t.completed ? 'line-through text-white/20' : 'text-white/60'}`}>{t.text}</span>
+              <span className={`text-[8px] font-bold uppercase ${priorityColor(t.priority)}`}>{t.priority}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Reminders */}
+      {tab === 'reminders' && (
+        <div className="space-y-1.5">
+          {reminders.length === 0 && <p className="py-4 text-center text-[10px] text-white/20">No pending reminders</p>}
+          {reminders.map(r => (
+            <div key={r.id} className="flex items-start gap-2.5 rounded-xl border border-white/[0.04] bg-white/[0.02] p-2.5">
+              <div className={`mt-0.5 h-2 w-2 flex-shrink-0 rounded-full ${
+                r.priority === 'high' ? 'bg-red-400' : r.priority === 'medium' ? 'bg-amber-400' : 'bg-emerald-400'
+              }`} />
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] font-semibold text-white/70 truncate">{r.title}</p>
+                {r.dueAt && <p className="text-[8px] text-white/30 mt-0.5">{new Date(r.dueAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>}
+              </div>
+              <button onClick={() => { productivityService.completeReminder(userId, r.id); setReminders(prev => prev.filter(x => x.id !== r.id)); }}
+                className="text-[8px] font-semibold text-emerald-400 hover:text-emerald-300">Done</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Events */}
+      {tab === 'events' && (
+        <div className="space-y-1.5">
+          {events.length === 0 && <p className="py-4 text-center text-[10px] text-white/20">No upcoming events</p>}
+          {events.map(e => (
+            <div key={e.id} className="flex items-start gap-2.5 rounded-xl border border-white/[0.04] p-2.5" style={{ borderColor: `${e.color}20`, background: `${e.color}08` }}>
+              <div className="mt-0.5 h-2 w-2 flex-shrink-0 rounded-full" style={{ background: e.color }} />
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] font-semibold text-white/70 truncate">{e.title}</p>
+                <p className="text-[8px] text-white/30 mt-0.5">{new Date(e.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}{!e.allDay && ` • ${e.time}`}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+});
+
+// ── Daily Quote Widget ───────────────────────────────────────────────
+const QUOTES = [
+  { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
+  { text: "It always seems impossible until it's done.", author: "Nelson Mandela" },
+  { text: "Don't watch the clock; do what it does. Keep going.", author: "Sam Levenson" },
+  { text: "Great things are done by a series of small things brought together.", author: "Vincent Van Gogh" },
+  { text: "Success is not final, failure is not fatal: it is the courage to continue that counts.", author: "Winston Churchill" },
+  { text: "Believe you can and you're halfway there.", author: "Theodore Roosevelt" },
+  { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+];
+
+const DailyQuoteWidget = memo(function DailyQuoteWidget() {
+  const quote = useMemo(() => QUOTES[new Date().getDay() % QUOTES.length], []);
+  return (
+    <div className="rounded-2xl border border-purple-500/10 bg-gradient-to-br from-purple-500/5 via-cyan-500/5 to-blue-500/5 p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-purple-500 to-cyan-500 shadow-lg">
+          <span className="text-sm">💬</span>
+        </div>
+        <h3 className="text-xs font-bold text-white/80">Daily Quote</h3>
+      </div>
+      <blockquote className="text-sm font-medium leading-relaxed text-white/70 italic">
+        &ldquo;{quote.text}&rdquo;
+      </blockquote>
+      <p className="mt-2 text-[10px] font-semibold text-purple-400/80">— {quote.author}</p>
+    </div>
+  );
+});
+
 // ── Duplicate Files Widget ────────────────────────────────────────────
 const DuplicateFilesWidget = memo(function DuplicateFilesWidget() {
   const duplicates = useMemo(() => [
@@ -877,9 +1029,15 @@ export default function NovaaDashboard() {
         <LazyWidget><StickyNotesWidget /></LazyWidget>
         <LazyWidget><AIAssistantWidget /></LazyWidget>
 
+        {/* Row 4b: Productivity (full width on sm, 2 cols on lg) */}
+        <div className="sm:col-span-2">
+          <LazyWidget><ProductivityWidget userId={user?.id ?? ''} /></LazyWidget>
+        </div>
+
         {/* Row 5: Storage Analytics + Weekly Report + Duplicates + Security */}
         <div className="sm:col-span-2"><LazyWidget><StorageAnalyticsWidget stats={stats} files={allFiles} /></LazyWidget></div>
         <LazyWidget><WeeklyReportWidget files={allFiles} /></LazyWidget>
+        <LazyWidget><DailyQuoteWidget /></LazyWidget>
         <LazyWidget><DuplicateFilesWidget /></LazyWidget>
 
         {/* Row 6: Notifications + Security + Devices */}
