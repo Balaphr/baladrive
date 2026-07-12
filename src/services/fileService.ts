@@ -1,6 +1,7 @@
 import { supabase, isConfigured } from "../supabaseClient";
 import { openDB } from "./localDb";
 import { extractImageMetadata } from "./exifReader";
+import { requestCache, cacheKeys } from "../utils/requestCache";
 
 export interface FileItem {
   id: string;
@@ -156,6 +157,11 @@ export function getFileCategory(mimeType: string, filename: string): FileItem['f
 export const fileService = {
   // 1. Fetch non-trashed files in folder
   async getFiles(userId: string, folderId: string | null = null, categoryFilter?: string): Promise<FileItem[]> {
+    const cacheKey = categoryFilter 
+      ? `files:${userId}:cat:${categoryFilter}`
+      : cacheKeys.files(userId, folderId);
+    
+    return requestCache.dedup(cacheKey, async () => {
     if (isConfigured) {
       let query = supabase
         .from("files")
@@ -206,10 +212,13 @@ export const fileService = {
         };
       });
     }
+  }, 60 * 1000); // 1 minute TTL
   },
+
 
   // 2. Fetch trashed files
   async getTrashedFiles(userId: string): Promise<FileItem[]> {
+    return requestCache.dedup(cacheKeys.trashed(userId), async () => {
     if (isConfigured) {
       const { data, error } = await supabase
         .from("files")
@@ -250,7 +259,9 @@ export const fileService = {
         };
       });
     }
+  }, 60 * 1000);
   },
+
 
   // 3. Fetch starred files
   async getStarredFiles(userId: string): Promise<FileItem[]> {
@@ -295,6 +306,7 @@ export const fileService = {
 
   // 4. Fetch Folders
   async getFolders(userId: string, parentId: string | null = null): Promise<FolderItem[]> {
+    return requestCache.dedup(cacheKeys.folders(userId, parentId), async () => {
     if (isConfigured) {
       let query = supabase
         .from("folders")
@@ -326,7 +338,9 @@ export const fileService = {
         };
       });
     }
+  }, 60 * 1000);
   },
+
 
   // 5. Create Folder
   async createFolder(userId: string, name: string, parentId: string | null): Promise<FolderItem> {
@@ -1053,6 +1067,7 @@ export const fileService = {
 
   // 19. Storage stats
   async getStorageStats(userId: string): Promise<{ used: number; limit: number; fileCount: number; categoryBreakdown: Record<string, number> }> {
+    return requestCache.dedup(cacheKeys.storage(userId), async () => {
     const localLimit = localStorage.getItem(`local_limit_${userId}`);
     const defaultLimit = localLimit ? Number(localLimit) : 10 * 1024 * 1024 * 1024; // 10 GB default
 
@@ -1131,10 +1146,13 @@ export const fileService = {
         };
       });
     }
+  }, 2 * 60 * 1000); // 2 minute TTL
   },
+
 
   // 20. Activity Logs
   async getActivityLogs(userId: string): Promise<ActivityLog[]> {
+    return requestCache.dedup(cacheKeys.activity(userId), async () => {
     if (isConfigured) {
       const { data, error } = await supabase
         .from("activity_logs")
@@ -1161,7 +1179,9 @@ export const fileService = {
         };
       });
     }
+  }, 60 * 1000);
   },
+
 
   async addActivityLog(userId: string, action: string, details: string): Promise<void> {
     try {
@@ -1244,7 +1264,14 @@ export const fileService = {
   verifyHiddenPassword(userId: string, pin: string): boolean {
     const stored = localStorage.getItem(fileService._pinKey(userId));
     if (!stored) return false;
-    return fileService._hashPin(pin) === stored;
+    const hashed = fileService._hashPin(pin);
+    // Constant-time comparison to prevent timing attacks (CWE-208)
+    if (hashed.length !== stored.length) return false;
+    let mismatch = 0;
+    for (let i = 0; i < hashed.length; i++) {
+      mismatch |= hashed.charCodeAt(i) ^ stored.charCodeAt(i);
+    }
+    return mismatch === 0;
   },
 
   /** Mark a file as hidden (stored client-side) */

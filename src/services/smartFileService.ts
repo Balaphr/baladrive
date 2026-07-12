@@ -124,7 +124,15 @@ export const smartFileService = {
       const allKeys = Object.keys(localStorage).filter((k) => k.startsWith("file_requests_"));
       for (const key of allKeys) {
         const requests = JSON.parse(localStorage.getItem(key) || "[]");
-        const found = requests.find((r: any) => r.token === token && r.isActive);
+        // Use constant-time comparison to prevent timing attacks (CWE-208)
+        const found = requests.find((r: any) => {
+          if (!r.isActive || r.token.length !== token.length) return false;
+          let mismatch = 0;
+          for (let i = 0; i < token.length; i++) {
+            mismatch |= r.token.charCodeAt(i) ^ token.charCodeAt(i);
+          }
+          return mismatch === 0;
+        });
         if (found) return found;
       }
       return null;

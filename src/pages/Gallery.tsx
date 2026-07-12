@@ -8,6 +8,7 @@ import PhotoGrid from "../components/PhotoGrid";
 import PhotoViewer from "../components/PhotoViewer";
 import AddToAlbumModal from "../components/AddToAlbumModal";
 import { UploadTask } from "../components/UploadZone";
+import { sanitizeLog } from "../utils/sanitize";
 
 interface GalleryProps {
   searchQuery: string;
@@ -60,7 +61,7 @@ export default function Gallery({
       const data = await photoService.getPhotos(user.id);
       setPhotos(data);
     } catch (err) {
-      console.error("Error fetching photos:", err);
+      console.error("Error fetching photos:", sanitizeLog(err));
     } finally {
       setLoading(false);
     }
@@ -108,7 +109,7 @@ export default function Gallery({
         fetchPhotosList();
         onRefreshStorage();
       } catch (err: any) {
-        console.error("Upload failed for file:", file.name, err);
+        console.error("Upload failed for file:", sanitizeLog(file.name), sanitizeLog(err));
         onUpdateUploadTask(taskId, { status: "failed", error: err.message || "Failed to upload" });
       }
     }
@@ -142,7 +143,7 @@ export default function Gallery({
         setSelectedPhoto(prev => prev ? { ...prev, is_favorite: newFavState } : null);
       }
     } catch (err) {
-      console.error("Failed to toggle favorite:", err);
+      console.error("Failed to toggle favorite:", sanitizeLog(err));
     }
   };
 
@@ -157,7 +158,7 @@ export default function Gallery({
       setBulkSelection(prev => prev.filter(p => p.id !== photo.id));
       onRefreshStorage();
     } catch (err) {
-      console.error("Failed to trash photo:", err);
+      console.error("Failed to trash photo:", sanitizeLog(err));
     }
   };
 
@@ -172,7 +173,7 @@ export default function Gallery({
       setBulkSelection([]);
       onRefreshStorage();
     } catch (err) {
-      console.error("Bulk trash failed:", err);
+      console.error("Bulk trash failed:", sanitizeLog(err));
     }
   };
 

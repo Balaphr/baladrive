@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { X, Play, Pause, ZoomIn, ZoomOut, RotateCw, Download, Star, Trash2, FileText, FileCode, PlayCircle } from "lucide-react";
 import { FileItem } from "../services/fileService";
+import { sanitizeLog } from "../utils/sanitize";
 
 interface FileViewerProps {
   file: FileItem;
@@ -34,7 +35,7 @@ export default function FileViewer({ file, allFiles: _allFiles = [], onClose, on
       fetch(file.storage_path)
         .then((res) => res.text())
         .then((text) => setTextContent(text.slice(0, 10000))) // Cap at 10k chars
-        .catch((err) => console.error("Error reading text file:", err));
+        .catch((err) => console.error("Error reading text file:", sanitizeLog(err)));
     }
   }, [file]);
 

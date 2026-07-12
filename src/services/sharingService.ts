@@ -87,7 +87,13 @@ export const sharingService = {
     const link = this.getShareLinkByToken(token);
     if (!link) return false;
     if (!link.password) return true;
-    return link.password === password;
+    // Use constant-time comparison to prevent timing attacks (CWE-208)
+    if (link.password.length !== password.length) return false;
+    let mismatch = 0;
+    for (let i = 0; i < link.password.length; i++) {
+      mismatch |= link.password.charCodeAt(i) ^ password.charCodeAt(i);
+    }
+    return mismatch === 0;
   },
 
   async deleteShareLink(userId: string, linkId: string): Promise<void> {

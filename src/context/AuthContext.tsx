@@ -119,13 +119,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         const users = localStorage.getItem("local_users");
         if (!users || JSON.parse(users).length === 0) {
+          const demoEmail = import.meta.env.VITE_DEMO_EMAIL || "demo@example.com";
+          const demoPassword = import.meta.env.VITE_DEMO_PASSWORD || "password";
           localStorage.setItem(
             "local_users",
             JSON.stringify([
               {
                 id: "usr_demo",
-                email: "demo@example.com",
-                password: "password",
+                email: demoEmail,
+                password: demoPassword,
                 fullName: "Demo User",
                 username: "demo",
                 phone: "000-000-0000"

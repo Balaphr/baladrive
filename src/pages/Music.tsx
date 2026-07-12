@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Music, Play, Pause, SkipForward, SkipBack, Disc } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { fileService, FileItem } from "../services/fileService";
+import { sanitizeLog } from "../utils/sanitize";
 
 export default function MusicPage() {
   const { user } = useAuth();
@@ -23,7 +24,7 @@ export default function MusicPage() {
       const audioFiles = allFiles.filter(f => f.file_category === "audio");
       setTracks(audioFiles);
     } catch (err) {
-      console.error("Error loading music room:", err);
+      console.error("Error loading music room:", sanitizeLog(err));
     } finally {
       setLoading(false);
     }
@@ -41,7 +42,7 @@ export default function MusicPage() {
     // Tiny delay to let browser buffer new source
     setTimeout(() => {
       if (audioRef.current) {
-        audioRef.current.play().catch(e => console.warn(e));
+        audioRef.current.play().catch(e => console.warn(sanitizeLog(e)));
       }
     }, 50);
   };
@@ -51,7 +52,7 @@ export default function MusicPage() {
     if (isPlaying) {
       audioRef.current.pause();
     } else {
-      audioRef.current.play().catch(e => console.warn(e));
+      audioRef.current.play().catch(e => console.warn(sanitizeLog(e)));
     }
     setIsPlaying(!isPlaying);
   };

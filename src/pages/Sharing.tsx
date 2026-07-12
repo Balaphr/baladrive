@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { Share2, Image, Film, Music, FileText, Archive, FileQuestion, Copy, XCircle, Download } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { fileService, FileItem } from "../services/fileService";
+import { sanitizeLog } from "../utils/sanitize";
 
 export default function Sharing() {
   const { user } = useAuth();
@@ -29,7 +30,7 @@ export default function Sharing() {
           setSharedFile(file);
         })
         .catch((err) => {
-          console.error("Public share error:", err);
+          console.error("Public share error:", sanitizeLog(err));
           setPublicError("This link is invalid or has been revoked by the owner.");
         })
         .finally(() => {
@@ -48,7 +49,7 @@ export default function Sharing() {
       const shared = files.filter(f => f.shared_link_token);
       setMySharedFiles(shared);
     } catch (err) {
-      console.error("Error loading shared links list:", err);
+      console.error("Error loading shared links list:", sanitizeLog(err));
     } finally {
       setLoading(false);
     }

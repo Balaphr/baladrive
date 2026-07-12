@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { X, Folder, Home } from "lucide-react";
 import { FolderItem, fileService } from "../services/fileService";
 import { useAuth } from "../context/AuthContext";
+import { sanitizeLog } from "../utils/sanitize";
 
 interface FolderTreeModalProps {
   onClose: () => void;
@@ -25,7 +26,7 @@ export default function FolderTreeModal({ onClose, onSelect, actionLabel = "Move
           setLoading(false);
         })
         .catch((err) => {
-          console.error("Error loading folders for move:", err);
+          console.error("Error loading folders for move:", sanitizeLog(err));
           setLoading(false);
         });
     }

@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { LayoutDashboard, FolderOpen, Image, Music, Share2, Trash2, Settings, Cloud, EyeOff, FileText, CheckSquare, Calendar, Bell, Sparkles } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { fileService } from "../services/fileService";
+import { sanitizeLog } from "../utils/sanitize";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -19,7 +20,7 @@ export default function Sidebar({ isOpen, onClose, storageRefreshKey }: SidebarP
     if (user) {
       fileService.getStorageStats(user.id)
         .then(stats => setStorage({ used: stats.used, limit: stats.limit }))
-        .catch(err => console.error("Error fetching storage stats:", err));
+        .catch(err => console.error("Error fetching storage stats:", sanitizeLog(err)));
     }
   }, [user, storageRefreshKey]);
 

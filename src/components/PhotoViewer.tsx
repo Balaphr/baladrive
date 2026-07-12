@@ -5,6 +5,7 @@ import {
   Play, Pause, Info, Download, Trash2, Star, Share2 
 } from "lucide-react";
 import { Photo } from "../services/photoService";
+import { sanitizeLog } from "../utils/sanitize";
 
 interface PhotoViewerProps {
   photo: Photo;
@@ -93,7 +94,7 @@ export default function PhotoViewer({
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch (err) {
-      console.error("Download failed:", err);
+      console.error("Download failed:", sanitizeLog(err));
       // Fallback
       window.open(photo.storage_path, "_blank");
     }
@@ -106,7 +107,7 @@ export default function PhotoViewer({
       const shareUrl = `${window.location.origin}/shared/${photo.id}`;
       navigator.clipboard.writeText(shareUrl)
         .then(() => alert("🔗 Mock sharing link copied to clipboard!"))
-        .catch(err => console.error("Could not copy:", err));
+        .catch(err => console.error("Could not copy:", sanitizeLog(err)));
     }
   };
 

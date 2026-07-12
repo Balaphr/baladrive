@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { X, FolderPlus, Folder } from "lucide-react";
 import { Album, photoService } from "../services/photoService";
 import { useAuth } from "../context/AuthContext";
+import { sanitizeLog } from "../utils/sanitize";
 
 interface AddToAlbumModalProps {
   photoIds: string[];
@@ -20,7 +21,7 @@ export default function AddToAlbumModal({ photoIds, onClose, onSuccess }: AddToA
     if (user) {
       photoService.getAlbums(user.id)
         .then(data => setAlbums(data))
-        .catch(err => console.error("Error fetching albums:", err));
+        .catch(err => console.error("Error fetching albums:", sanitizeLog(err)));
     }
   }, [user]);
 
@@ -31,7 +32,7 @@ export default function AddToAlbumModal({ photoIds, onClose, onSuccess }: AddToA
       await photoService.addPhotosToAlbum(user.id, albumId, photoIds);
       onSuccess();
     } catch (err) {
-      console.error("Failed to add to album:", err);
+      console.error("Failed to add to album:", sanitizeLog(err));
       alert("Failed to add to album");
     } finally {
       setLoading(false);
@@ -47,7 +48,7 @@ export default function AddToAlbumModal({ photoIds, onClose, onSuccess }: AddToA
       await photoService.addPhotosToAlbum(user.id, album.id, photoIds);
       onSuccess();
     } catch (err) {
-      console.error("Failed to create and add to album:", err);
+      console.error("Failed to create and add to album:", sanitizeLog(err));
       alert("Failed to create and add to album");
     } finally {
       setLoading(false);

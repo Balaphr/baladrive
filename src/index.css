@@ -1,9 +1,30 @@
 @import "tailwindcss";
 
+/* ── Core Performance Optimizations ─────────────────────────────────── */
+*, *::before, *::after {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* GPU Acceleration for animations */
+.gpu-accelerated {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  perspective: 1000;
+  will-change: transform, opacity;
+}
+
+/* Contain layout for better paint performance */
+.isolate {
+  contain: layout style;
+}
+
 @layer utilities {
   /* Slow spin animation for our header brand logo */
   .animate-spin-slow {
     animation: spin-slow 12s linear infinite;
+    will-change: transform;
   }
   
   @keyframes spin-slow {
@@ -11,9 +32,10 @@
     to { transform: rotate(360deg); }
   }
 
-  /* AI Orb float up-down */
+  /* AI Orb float up-down - use transform only for GPU acceleration */
   .animate-float {
     animation: float 4s ease-in-out infinite;
+    will-change: transform;
   }
   @keyframes float {
     0%, 100% { transform: translateY(0px); }
@@ -23,6 +45,7 @@
   /* AI Orb outer ring orbit */
   .animate-orbit {
     animation: orbit 6s linear infinite;
+    will-change: transform;
   }
   @keyframes orbit {
     from { transform: rotate(0deg); }
@@ -32,6 +55,7 @@
   /* Reverse orbit for secondary ring */
   .animate-orbit-reverse {
     animation: orbit-reverse 9s linear infinite;
+    will-change: transform;
   }
   @keyframes orbit-reverse {
     from { transform: rotate(360deg); }
@@ -58,9 +82,10 @@
     100% { transform: translateY(400%); opacity: 0; }
   }
 
-  /* Fade in upward */
+  /* Fade in upward - transform + opacity only for GPU acceleration */
   .animate-fade-up {
     animation: fade-up 0.6s ease-out both;
+    will-change: transform, opacity;
   }
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(16px); }
@@ -72,6 +97,7 @@
   /* Scale pulse for buttons */
   .animate-scale-pulse {
     animation: scale-pulse 2s ease-in-out infinite;
+    will-change: transform;
   }
   @keyframes scale-pulse {
     0%, 100% { transform: scale(1); }
@@ -83,6 +109,7 @@
     background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.05) 50%, transparent 100%);
     background-size: 200% 100%;
     animation: shimmer 2s ease-in-out infinite;
+    will-change: background-position;
   }
   @keyframes shimmer {
     0% { background-position: -200% 0; }
@@ -92,6 +119,7 @@
   /* Slide in from left */
   .animate-slide-in {
     animation: slide-in 0.3s ease-out both;
+    will-change: transform, opacity;
   }
   @keyframes slide-in {
     from { opacity: 0; transform: translateX(-20px); }
@@ -101,6 +129,7 @@
   /* Slide in from right */
   .animate-slide-in-right {
     animation: slide-in-right 0.3s ease-out both;
+    will-change: transform, opacity;
   }
   @keyframes slide-in-right {
     from { opacity: 0; transform: translateX(20px); }
@@ -110,6 +139,7 @@
   /* Bounce in */
   .animate-bounce-in {
     animation: bounce-in 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) both;
+    will-change: transform, opacity;
   }
   @keyframes bounce-in {
     0% { opacity: 0; transform: scale(0.3); }
@@ -121,6 +151,7 @@
   /* Rotate in */
   .animate-rotate-in {
     animation: rotate-in 0.4s ease-out both;
+    will-change: transform, opacity;
   }
   @keyframes rotate-in {
     from { opacity: 0; transform: rotate(-180deg) scale(0.3); }
@@ -130,6 +161,7 @@
   /* Flip */
   .animate-flip {
     animation: flip 0.6s ease-out both;
+    will-change: transform, opacity;
   }
   @keyframes flip {
     from { transform: perspective(400px) rotateY(90deg); opacity: 0; }
@@ -139,6 +171,7 @@
   /* Heartbeat */
   .animate-heartbeat {
     animation: heartbeat 1.5s ease-in-out infinite;
+    will-change: transform;
   }
   @keyframes heartbeat {
     0%, 100% { transform: scale(1); }
@@ -151,6 +184,7 @@
   /* Wiggle for attention */
   .animate-wiggle {
     animation: wiggle 0.5s ease-in-out;
+    will-change: transform;
   }
   @keyframes wiggle {
     0%, 100% { transform: rotate(0deg); }
@@ -163,6 +197,7 @@
   .animate-gradient {
     background-size: 200% 200%;
     animation: gradient-shift 8s ease infinite;
+    will-change: background-position;
   }
   @keyframes gradient-shift {
     0% { background-position: 0% 50%; }
@@ -189,6 +224,7 @@
   /* Confetti-like pop */
   .animate-pop {
     animation: pop 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55) both;
+    will-change: transform, opacity;
   }
   @keyframes pop {
     0% { transform: scale(0); opacity: 0; }
@@ -199,6 +235,7 @@
   /* Smooth fade */
   .animate-fade {
     animation: fade 0.3s ease-out both;
+    will-change: opacity;
   }
   @keyframes fade {
     from { opacity: 0; }
@@ -248,11 +285,12 @@ body,
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  /* Prevent layout shift */
+  overflow-x: hidden;
 }
 
 body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  overflow-x: hidden;
 }
 
 /* ── Novaa Drive Auth Page Premium Styles ───────────────────────────── */
@@ -272,6 +310,7 @@ html {
 .glass {
   background: rgba(255, 255, 255, 0.03);
   backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -311,6 +350,7 @@ html {
   border-radius: inherit;
   z-index: -1;
   animation: border-spin 4s linear infinite;
+  will-change: transform;
   opacity: 0;
   transition: opacity 0.3s;
 }
@@ -374,4 +414,67 @@ input,
 textarea,
 select {
   color-scheme: dark;
+}
+
+/* Reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Optimize paint for fixed elements */
+.fixed {
+  -webkit-transform: translateZ(0);
+}
+
+/* ── Missing Animations ────────────────────────────────────────────────── */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* GPU-accelerated animation classes */
+.gpu-layer {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  perspective: 1000px;
+}
+
+/* Smooth scroll for main content */
+main {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Image optimization */
+img {
+  content-visibility: auto;
+}
+
+/* Prevent layout shift from images */
+img[loading="lazy"] {
+  aspect-ratio: auto;
+}
+
+/* Contain paint for cards and grid items */
+.card {
+  contain: layout style paint;
+}
+
+/* Optimize backdrop-filter performance */
+@supports (backdrop-filter: blur(20px)) {
+  .backdrop-blur-xl, .backdrop-blur-sm, .backdrop-blur-md {
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
 }
