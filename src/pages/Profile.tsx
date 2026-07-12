@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { UserCheck, ShieldCheck, Database, Trash2, ShieldAlert, Sparkles, KeyRound, Eye, EyeOff, CheckCircle2, XCircle } from "lucide-react";
+import { UserCheck, ShieldCheck, Database, Trash2, ShieldAlert, Sparkles, KeyRound, Eye, EyeOff, CheckCircle2, XCircle, QrCode, Copy, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { fileService, ActivityLog } from "../services/fileService";
 
@@ -156,21 +156,73 @@ export default function Profile({ storageRefreshKey }: ProfileProps) {
     fetchProfileData();
   }, [user, storageRefreshKey, fetchProfileData]);
 
+  // ── 2FA with Google Authenticator QR ──────────────────────────────────
+  const [show2FAModal, setShow2FAModal] = useState(false);
+  const [twoFASecret] = useState(() => {
+    // Generate or retrieve a stable TOTP secret for this user
+    try {
+      const stored = localStorage.getItem(`totp_secret_${user?.id || 'demo'}`);
+      if (stored) return stored;
+      // Generate a random base32-like secret (16 chars)
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+      const secret = Array.from(crypto.getRandomValues(new Uint8Array(16)))
+        .map(b => chars[b % 32]).join('');
+      localStorage.setItem(`totp_secret_${user?.id || 'demo'}`, secret);
+      return secret;
+    } catch { return 'JBSWY3DPEHPK3PXP'; }
+  });
+  const [twoFAMsg, setTwoFAMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const totpIssuer = 'NovaaD rive';
+  const totpAccount = user?.email || 'admin@novaadrive.com';
+  const totpUri = `otpauth://totp/${encodeURIComponent(totpIssuer)}:${encodeURIComponent(totpAccount)}?secret=${twoFASecret}&issuer=${encodeURIComponent(totpIssuer)}&algorithm=SHA1&digits=6&period=30`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(totpUri)}`;
+
   const handleToggle2FA = async () => {
     if (!user) return;
+    if (!twoFactor) {
+      // Show QR setup modal when enabling
+      setShow2FAModal(true);
+      return;
+    }
+    // Disable 2FA directly
     setToggling2fa(true);
-    const newStatus = !twoFactor;
     try {
-      localStorage.setItem(`local_2fa_${user.id}`, JSON.stringify(newStatus));
-      setTwoFactor(newStatus);
-      await fileService.addActivityLog(user.id, "toggle_2fa", `${newStatus ? "Enabled" : "Disabled"} Two-Factor Authentication`);
-      fetchProfileData();
-      alert(`🔒 Two-Factor Authentication has been ${newStatus ? "enabled" : "disabled"} successfully!`);
+      localStorage.setItem(`local_2fa_${user.id}`, JSON.stringify(false));
+      setTwoFactor(false);
+      setTwoFAMsg({ type: 'success', text: '2FA has been disabled.' });
+      await fileService.addActivityLog(user.id, 'toggle_2fa', 'Disabled Two-Factor Authentication');
+      setTimeout(() => setTwoFAMsg(null), 3000);
     } catch {
-      alert("Failed to toggle Two-Factor Authentication status.");
+      setTwoFAMsg({ type: 'error', text: 'Failed to disable 2FA.' });
     } finally {
       setToggling2fa(false);
     }
+  };
+
+  const handleConfirm2FA = async () => {
+    if (!user) return;
+    setToggling2fa(true);
+    try {
+      localStorage.setItem(`local_2fa_${user.id}`, JSON.stringify(true));
+      setTwoFactor(true);
+      setShow2FAModal(false);
+      setTwoFAMsg({ type: 'success', text: '2FA enabled via Google Authenticator.' });
+      await fileService.addActivityLog(user.id, 'toggle_2fa', 'Enabled Two-Factor Authentication via Google Authenticator');
+      setTimeout(() => setTwoFAMsg(null), 4000);
+    } catch {
+      setTwoFAMsg({ type: 'error', text: 'Failed to enable 2FA.' });
+    } finally {
+      setToggling2fa(false);
+    }
+  };
+
+  const handleCopySecret = () => {
+    navigator.clipboard.writeText(twoFASecret).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
   };
 
   // ── Change Password ──────────────────────────────────────────────────
@@ -293,27 +345,94 @@ export default function Profile({ storageRefreshKey }: ProfileProps) {
               <ShieldCheck className="h-4.5 w-4.5 text-amber-500" />
               Account Security
             </h3>
-            
+
             <div className="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-50/50 dark:bg-zinc-900/40 border border-zinc-100/50 dark:border-zinc-900/30">
               <div>
                 <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200">Two-Factor Auth (2FA)</p>
-                <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">Secure signups verification</p>
+                <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">
+                  {twoFactor ? 'Google Authenticator active' : 'Scan QR to enable'}
+                </p>
               </div>
-
-              {/* Slider switch */}
               <button
                 disabled={toggling2fa}
                 onClick={handleToggle2FA}
                 className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none
-                  ${twoFactor ? "bg-amber-500" : "bg-zinc-200 dark:bg-zinc-800"}`}
+                  ${twoFactor ? 'bg-amber-500' : 'bg-zinc-200 dark:bg-zinc-800'}`}
               >
-                <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out
-                    ${twoFactor ? "translate-x-5" : "translate-x-0"}`}
-                />
+                <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out
+                  ${twoFactor ? 'translate-x-5' : 'translate-x-0'}`} />
               </button>
             </div>
+
+            {/* Setup QR button when disabled */}
+            {!twoFactor && (
+              <button onClick={() => setShow2FAModal(true)}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold py-2.5 text-xs transition-colors">
+                <QrCode className="h-3.5 w-3.5" /> Setup Google Authenticator
+              </button>
+            )}
+
+            {/* Inline feedback */}
+            {twoFAMsg && (
+              <div className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[10px] font-semibold ${
+                twoFAMsg.type === 'success' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-red-500/10 text-red-500'
+              }`}>
+                {twoFAMsg.type === 'success' ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
+                {twoFAMsg.text}
+              </div>
+            )}
           </div>
+
+          {/* 2FA QR Modal */}
+          {show2FAModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+              <div className="w-full max-w-sm rounded-3xl border border-white/[0.08] bg-[#0B1020] p-6 shadow-2xl space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-black text-white flex items-center gap-2">
+                    <QrCode className="h-4 w-4 text-amber-500" /> Setup 2FA
+                  </h3>
+                  <button onClick={() => setShow2FAModal(false)} className="text-white/40 hover:text-white">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <p className="text-[10px] text-white/50 leading-relaxed">
+                  Open <span className="font-bold text-white/80">Google Authenticator</span> on your phone, tap <span className="font-bold text-white/80">+</span> → <span className="font-bold text-white/80">Scan QR code</span>, then scan the code below.
+                </p>
+
+                {/* QR Code */}
+                <div className="flex justify-center">
+                  <div className="rounded-2xl border border-white/[0.08] bg-white p-3">
+                    <img src={qrUrl} alt="2FA QR Code" width={180} height={180} className="rounded-lg" />
+                  </div>
+                </div>
+
+                {/* Manual secret */}
+                <div className="rounded-xl border border-white/[0.06] bg-white/[0.04] p-3">
+                  <p className="text-[9px] font-semibold uppercase tracking-wider text-white/30 mb-1">Manual entry key</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <code className="text-xs font-mono text-amber-400 tracking-widest break-all">{twoFASecret}</code>
+                    <button onClick={handleCopySecret} className="flex-shrink-0 rounded-lg border border-white/[0.08] bg-white/[0.04] p-1.5 text-white/40 hover:text-white transition-colors">
+                      {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-[9px] text-white/30 text-center">Algorithm: SHA1 · Digits: 6 · Period: 30s</p>
+
+                <div className="flex gap-2">
+                  <button onClick={() => setShow2FAModal(false)}
+                    className="flex-1 rounded-xl border border-white/[0.08] py-2.5 text-xs font-bold text-white/50 hover:bg-white/[0.04] transition-colors">
+                    Cancel
+                  </button>
+                  <button onClick={handleConfirm2FA} disabled={toggling2fa}
+                    className="flex-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black py-2.5 text-xs transition-colors disabled:opacity-50">
+                    {toggling2fa ? 'Saving...' : 'I\'ve scanned it — Enable 2FA'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Change Password / Forgot Password */}
           <div className="rounded-3xl border border-zinc-150/70 bg-white/70 p-6 backdrop-blur-md dark:border-zinc-900/50 dark:bg-zinc-950/60 space-y-4">

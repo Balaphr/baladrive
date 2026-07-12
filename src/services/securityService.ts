@@ -63,11 +63,11 @@ export const securityService = {
       const credential = await navigator.credentials.create({
         publicKey: {
           challenge,
-          rp: { name: "Bala Drive" },
+          rp: { name: "Novaa Drive", id: window.location.hostname },
           user: {
             id: new TextEncoder().encode(userId),
             name: userId,
-            displayName: "Bala Drive User",
+            displayName: "Novaa Drive User",
           },
           pubKeyCredParams: [{ alg: -7, type: "public-key" }],
           authenticatorSelection: {
