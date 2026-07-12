@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import Layout from "./components/Layout";
-import Login from "./pages/Login";
+import NovaaDriveAuth from "./pages/NovaaDriveAuth";
 import Dashboard from "./pages/Dashboard";
 import FileManager from "./pages/FileManager";
 import Photos from "./pages/Photos";
@@ -12,6 +13,11 @@ import Trash from "./pages/Trash";
 import Profile from "./pages/Profile";
 import Plans from "./pages/Plans";
 import HiddenFiles from "./pages/HiddenFiles";
+import Notes from "./pages/Notes";
+import Todos from "./pages/Todos";
+import CalendarPage from "./pages/Calendar";
+import RemindersPage from "./pages/Reminders";
+import Enterprise from "./pages/Enterprise";
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -37,7 +43,7 @@ function AppContent() {
   const hasSharedToken = window.location.search.includes("token=");
 
   if (!user && !hasSharedToken) {
-    return <Login />;
+    return <NovaaDriveAuth />;
   }
 
   return (
@@ -83,6 +89,11 @@ function AppContent() {
             path="/profile" 
             element={<Profile storageRefreshKey={storageRefreshKey} />} 
           />
+          <Route path="/notes" element={<Notes />} />
+          <Route path="/todos" element={<Todos />} />
+          <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/reminders" element={<RemindersPage />} />
+          <Route path="/enterprise" element={<Enterprise />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
@@ -92,8 +103,10 @@ function AppContent() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

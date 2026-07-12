@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, FolderOpen, Image, Music, Share2, Trash2, Settings, Cloud, EyeOff } from "lucide-react";
+import { LayoutDashboard, FolderOpen, Image, Music, Share2, Trash2, Settings, Cloud, EyeOff, FileText, CheckSquare, Calendar, Bell, Sparkles } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { fileService } from "../services/fileService";
 
@@ -23,15 +23,26 @@ export default function Sidebar({ isOpen, onClose, storageRefreshKey }: SidebarP
     }
   }, [user, storageRefreshKey]);
 
-  const navItems = [
+  const mainNavItems = [
     { name: "Dashboard", path: "/", icon: LayoutDashboard },
     { name: "My Files", path: "/files", icon: FolderOpen },
     { name: "Photos", path: "/photos", icon: Image },
     { name: "Music Playlists", path: "/music", icon: Music },
     { name: "Shared Files", path: "/sharing", icon: Share2 },
+  ];
+
+  const utilityNavItems = [
+    { name: "Notes", path: "/notes", icon: FileText },
+    { name: "To-Do List", path: "/todos", icon: CheckSquare },
+    { name: "Calendar", path: "/calendar", icon: Calendar },
+    { name: "Reminders", path: "/reminders", icon: Bell },
+  ];
+
+  const systemNavItems = [
     { name: "Trash Bin", path: "/trash", icon: Trash2 },
     { name: "Private Vault", path: "/hidden", icon: EyeOff },
     { name: "Settings & Logs", path: "/profile", icon: Settings },
+    { name: "Enterprise", path: "/enterprise", icon: Sparkles },
   ];
 
   const formatSize = (bytes: number) => {
@@ -96,7 +107,45 @@ export default function Sidebar({ isOpen, onClose, storageRefreshKey }: SidebarP
 
         {/* Nav list */}
         <nav className="flex-1 space-y-1.5 px-4 py-6 overflow-y-auto">
-          {navItems.map((item) => {
+          {/* Main Navigation */}
+          <p className="px-3 pb-1 text-[9px] font-black uppercase tracking-widest text-zinc-400 dark:text-zinc-600">Main</p>
+          {mainNavItems.map((item) => {
+            const isActive = location.pathname === item.path;
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.name}
+                to={item.path}
+                onClick={onClose}
+                className={isActive ? activeClasses : inactiveClasses}
+              >
+                <Icon className="h-4.5 w-4.5" />
+                {item.name}
+              </Link>
+            );
+          })}
+
+          {/* Productivity */}
+          <p className="px-3 pt-4 pb-1 text-[9px] font-black uppercase tracking-widest text-zinc-400 dark:text-zinc-600">Productivity</p>
+          {utilityNavItems.map((item) => {
+            const isActive = location.pathname === item.path;
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.name}
+                to={item.path}
+                onClick={onClose}
+                className={isActive ? activeClasses : inactiveClasses}
+              >
+                <Icon className="h-4.5 w-4.5" />
+                {item.name}
+              </Link>
+            );
+          })}
+
+          {/* System */}
+          <p className="px-3 pt-4 pb-1 text-[9px] font-black uppercase tracking-widest text-zinc-400 dark:text-zinc-600">System</p>
+          {systemNavItems.map((item) => {
             const isActive = location.pathname === item.path;
             const Icon = item.icon;
             return (
