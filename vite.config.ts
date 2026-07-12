@@ -1,4 +1,4 @@
-import { defineConfig, splitVendorChunkPlugin } from 'vite'
+import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -7,7 +7,6 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    splitVendorChunkPlugin(),
   ],
   build: {
     target: 'es2020',
@@ -32,10 +31,6 @@ export default defineConfig({
           // React Router
           if (id.includes('node_modules/react-router/') || id.includes('node_modules/react-router-dom/')) {
             return 'vendor-router';
-          }
-          // Supabase
-          if (id.includes('node_modules/@supabase/')) {
-            return 'vendor-supabase';
           }
           // TanStack Query
           if (id.includes('node_modules/@tanstack/')) {
@@ -67,7 +62,7 @@ export default defineConfig({
   },
   server: {
     headers: {
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      'Cache-Control': 'no-cache',
     },
   },
   optimizeDeps: {
@@ -75,7 +70,6 @@ export default defineConfig({
       'react',
       'react-dom',
       'react-router-dom',
-      '@supabase/supabase-js',
       '@tanstack/react-query',
       'framer-motion',
       'lucide-react',

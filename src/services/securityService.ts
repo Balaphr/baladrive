@@ -1,5 +1,3 @@
-import { supabase, isConfigured } from "../supabaseClient";
-
 export interface LoginSession {
   id: string;
   userId: string;
