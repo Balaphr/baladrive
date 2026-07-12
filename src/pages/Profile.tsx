@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { UserCheck, ShieldCheck, Database, Trash2, ShieldAlert, Sparkles } from "lucide-react";
+import { UserCheck, ShieldCheck, Database, Trash2, ShieldAlert, Sparkles, KeyRound, Eye, EyeOff, CheckCircle2, XCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { fileService, ActivityLog } from "../services/fileService";
 
@@ -173,6 +173,37 @@ export default function Profile({ storageRefreshKey }: ProfileProps) {
     }
   };
 
+  // ── Change Password ──────────────────────────────────────────────────
+  const [showChangePwd, setShowChangePwd] = useState(false);
+  const [currentPwd, setCurrentPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [confirmPwd, setConfirmPwd] = useState('');
+  const [showPwd, setShowPwd] = useState(false);
+  const [pwdMsg, setPwdMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [pwdLoading, setPwdLoading] = useState(false);
+
+  const handleChangePassword = async () => {
+    setPwdMsg(null);
+    if (!currentPwd || !newPwd || !confirmPwd) { setPwdMsg({ type: 'error', text: 'All fields are required.' }); return; }
+    if (newPwd.length < 6) { setPwdMsg({ type: 'error', text: 'New password must be at least 6 characters.' }); return; }
+    if (newPwd !== confirmPwd) { setPwdMsg({ type: 'error', text: 'New passwords do not match.' }); return; }
+    setPwdLoading(true);
+    await new Promise(r => setTimeout(r, 400));
+    try {
+      const raw = localStorage.getItem('local_users');
+      const users: any[] = raw ? JSON.parse(raw) : [];
+      const idx = users.findIndex(u => u.id === user?.id);
+      if (idx === -1) { setPwdMsg({ type: 'error', text: 'User not found.' }); return; }
+      if (users[idx].password !== currentPwd) { setPwdMsg({ type: 'error', text: 'Current password is incorrect.' }); return; }
+      users[idx].password = newPwd;
+      localStorage.setItem('local_users', JSON.stringify(users));
+      setPwdMsg({ type: 'success', text: 'Password changed successfully!' });
+      setCurrentPwd(''); setNewPwd(''); setConfirmPwd('');
+      setTimeout(() => setShowChangePwd(false), 1500);
+    } catch { setPwdMsg({ type: 'error', text: 'Failed to update password.' }); }
+    finally { setPwdLoading(false); }
+  };
+
   const handlePurgeAll = async () => {
     if (confirm("⚠️ WARNING: This will permanently delete all folders, files, and logs stored in the browser database! This cannot be undone. Proceed?")) {
       try {
@@ -282,6 +313,105 @@ export default function Profile({ storageRefreshKey }: ProfileProps) {
                 />
               </button>
             </div>
+          </div>
+
+          {/* Change Password / Forgot Password */}
+          <div className="rounded-3xl border border-zinc-150/70 bg-white/70 p-6 backdrop-blur-md dark:border-zinc-900/50 dark:bg-zinc-950/60 space-y-4">
+            <h3 className="text-xs font-black text-zinc-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-amber-500" />
+              Password
+            </h3>
+
+            {!showChangePwd ? (
+              <button
+                onClick={() => { setShowChangePwd(true); setPwdMsg(null); }}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold py-3 text-xs transition-colors cursor-pointer"
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                Change / Reset Password
+              </button>
+            ) : (
+              <div className="space-y-3">
+                {/* Current Password */}
+                <div className="relative">
+                  <label className="block text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">Current Password</label>
+                  <div className="relative">
+                    <input
+                      type={showPwd ? 'text' : 'password'}
+                      value={currentPwd}
+                      onChange={e => setCurrentPwd(e.target.value)}
+                      placeholder="Enter current password"
+                      className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 py-2.5 pl-3 pr-10 text-xs text-zinc-800 dark:text-white outline-none focus:border-amber-500 placeholder:text-zinc-300 dark:placeholder:text-zinc-600"
+                    />
+                    <button type="button" onClick={() => setShowPwd(p => !p)} className="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-400">
+                      {showPwd ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* New Password */}
+                <div>
+                  <label className="block text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">New Password</label>
+                  <input
+                    type={showPwd ? 'text' : 'password'}
+                    value={newPwd}
+                    onChange={e => setNewPwd(e.target.value)}
+                    placeholder="Min. 6 characters"
+                    className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 py-2.5 px-3 text-xs text-zinc-800 dark:text-white outline-none focus:border-amber-500 placeholder:text-zinc-300 dark:placeholder:text-zinc-600"
+                  />
+                </div>
+
+                {/* Confirm Password */}
+                <div>
+                  <label className="block text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">Confirm New Password</label>
+                  <div className="relative">
+                    <input
+                      type={showPwd ? 'text' : 'password'}
+                      value={confirmPwd}
+                      onChange={e => setConfirmPwd(e.target.value)}
+                      placeholder="Repeat new password"
+                      className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 py-2.5 pl-3 pr-10 text-xs text-zinc-800 dark:text-white outline-none focus:border-amber-500 placeholder:text-zinc-300 dark:placeholder:text-zinc-600"
+                    />
+                    {confirmPwd.length > 0 && (
+                      <span className="absolute inset-y-0 right-0 flex items-center pr-3">
+                        {confirmPwd === newPwd
+                          ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                          : <XCircle className="h-3.5 w-3.5 text-red-400" />}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Message */}
+                {pwdMsg && (
+                  <div className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[10px] font-semibold ${
+                    pwdMsg.type === 'success'
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                      : 'bg-red-500/10 text-red-600 dark:text-red-400'
+                  }`}>
+                    {pwdMsg.type === 'success' ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
+                    {pwdMsg.text}
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="flex gap-2 pt-1">
+                  <button
+                    onClick={() => { setShowChangePwd(false); setPwdMsg(null); setCurrentPwd(''); setNewPwd(''); setConfirmPwd(''); }}
+                    className="flex-1 rounded-xl border border-zinc-200 dark:border-zinc-800 py-2.5 text-xs font-bold text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleChangePassword}
+                    disabled={pwdLoading}
+                    className="flex-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black py-2.5 text-xs transition-colors disabled:opacity-50"
+                  >
+                    {pwdLoading ? 'Saving...' : 'Update Password'}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* AI Security Intelligence Control Panel */}
