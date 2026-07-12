@@ -299,6 +299,7 @@ export default function HiddenFiles() {
       {preview && (
         <FileViewer
           file={preview}
+          allFiles={files}
           onClose={() => setPreview(null)}
         />
       )}

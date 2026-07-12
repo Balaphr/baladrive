@@ -489,9 +489,7 @@ export default function NovaaDriveAuth() {
                 {mode !== "forgot" && (
                   <>
                     <div>
-                      <label className={labelClass}>
-                        {mode === "register" ? "Password" : "Password"}
-                      </label>
+                      <label className={labelClass}>Password</label>
                       <div className="relative">
                         <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-white/30">
                           <KeyRound className="h-4 w-4" />

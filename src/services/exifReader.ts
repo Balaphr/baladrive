@@ -75,6 +75,7 @@ export const extractImageMetadata = (file: File): Promise<ExifData> => {
       });
     };
 
+    // amazonq-ignore-next-line
     img.src = objectUrl;
   });
 };

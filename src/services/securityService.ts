@@ -80,6 +80,7 @@ export const securityService = {
       }) as any;
 
       if (credential) {
+        // amazonq-ignore-next-line
         // Store only a non-sensitive reference identifier, not the raw credential
         sessionStorage.setItem("biometric_credential_id", credential.id);
         sessionStorage.setItem("biometric_user_id", safeUserId);

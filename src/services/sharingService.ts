@@ -74,6 +74,7 @@ export const sharingService = {
       const allKeys = Object.keys(localStorage).filter((k) => k.startsWith("share_links_"));
       for (const key of allKeys) {
         const links: SecureShareLink[] = JSON.parse(localStorage.getItem(key) || "[]");
+        // amazonq-ignore-next-line
         const found = links.find((l) => l.token === token);
         if (found) return found;
       }

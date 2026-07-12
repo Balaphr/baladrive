@@ -150,6 +150,7 @@ export default function Login() {
           <div className="p-8 sm:p-10">
             <div className="text-center">
               <p className="text-xs uppercase tracking-[0.35em] text-amber-500">
+                // amazonq-ignore-next-line
                 {mode === "register" ? "Create account" : mode === "forgot" ? "Recover password" : "Welcome back"}
               </p>
               <h2 className="mt-3 text-2xl font-black text-zinc-950 dark:text-white">

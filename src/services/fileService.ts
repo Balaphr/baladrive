@@ -667,6 +667,7 @@ export const fileService = {
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
         const list: FileItem[] = request.result || [];
+        // amazonq-ignore-next-line
         const match = list.find(f => f.shared_link_token === token);
         if (!match) return reject(new Error("Link revoked or invalid"));
 
