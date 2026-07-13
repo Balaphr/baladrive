@@ -1,7 +1,7 @@
 /* eslint-disable react/only-export-components */
 "use client";
 import React, { createContext, useContext, useState, useEffect } from "react";
-import { DEMO_USER, DEMO_USER_ID, DEMO_PASSWORD_HASH, hashPassword, verifyPassword } from "../config/credentials";
+import { DEMO_USER, DEMO_USER_ID, DEMO_PASSWORD_HASH, DEMO_USER_EMAIL, DEMO_USER_FULLNAME, DEMO_USER_USERNAME, hashPassword, verifyPassword } from "../config/credentials";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -51,6 +51,7 @@ interface AuthContextType {
 // ─────────────────────────────────────────────────────────────────────────────
 const SESSION_KEY = import.meta.env.VITE_SESSION_KEY as string || "novaa_session";
 const USERS_KEY = "novaa_users";
+const DEMO_HASH_KEY = "novaa_demo_hash";
 const SESSION_TIMEOUT_MS = parseInt(import.meta.env.VITE_SESSION_TIMEOUT_MINUTES || "1440") * 60 * 1000; // 24h default
 const MAX_ATTEMPTS = parseInt(import.meta.env.VITE_MAX_LOGIN_ATTEMPTS || "10");
 const LOCKOUT_MS = parseInt(import.meta.env.VITE_LOCKOUT_DURATION_MINUTES || "15") * 60 * 1000;
@@ -99,26 +100,34 @@ function clearRateLimit(key: string): void {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Seed / repair demo user — runs on every app load
-// Ensures the demo user always exists with the correct hash.
-// Never removes other users. Never resets passwords of other users.
+// Ensures the demo user always exists.
+// CRITICAL: Never overwrite existing demo user hash (preserves user logins across deployments)
 // ─────────────────────────────────────────────────────────────────────────────
 async function ensureDemoUser(): Promise<void> {
   const users = getUsers();
   const idx = users.findIndex((u: any) => u.id === DEMO_USER_ID);
 
   if (idx === -1) {
-    // Demo user missing — add it
+    // Demo user missing — add with current env hash
     users.push({ ...DEMO_USER });
     saveUsers(users);
     return;
   }
 
-  // Demo user exists — make sure the hash is correct (repair if corrupted)
-  if (users[idx].passwordHash !== DEMO_PASSWORD_HASH) {
+  // Demo user exists in storage — PRESERVE the stored hash
+  // This ensures users can log in after Vercel deployments even if env vars change
+  // Only repair if no hash exists at all (corrupted account)
+  if (!users[idx].passwordHash) {
     users[idx].passwordHash = DEMO_PASSWORD_HASH;
-    delete users[idx].password; // remove any legacy plaintext
+    delete users[idx].password;
     saveUsers(users);
   }
+  
+  // Ensure demo user has required fields
+  if (!users[idx].email) users[idx].email = DEMO_USER_EMAIL;
+  if (!users[idx].fullName) users[idx].fullName = DEMO_USER_FULLNAME;
+  if (!users[idx].username) users[idx].username = DEMO_USER_USERNAME;
+  saveUsers(users);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -6,6 +6,7 @@ import NovaaLayout from "./components/NovaaLayout";
 import NovaaDriveAuth from "./pages/NovaaDriveAuth";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
+import { GitBranch, ExternalLink } from "lucide-react";
 
 // ── Lazy Loaded Pages ───────────────────────────────────────────────────
 const NovaaDashboard = lazy(() => import("./pages/NovaaDashboard"));
@@ -265,6 +266,54 @@ function AnimatedRoutes({
   );
 }
 
+// ── Dev Info Bar Component ───────────────────────────────────────────────
+function DevInfoBar() {
+  const [gitBranch, setGitBranch] = useState<string>("");
+  const [gitCommit, setGitCommit] = useState<string>("");
+
+  useEffect(() => {
+    // Only show in development mode
+    if (import.meta.env.PROD) return;
+
+    fetch("/api/git-info")
+      .then(res => res.json())
+      .then(data => {
+        setGitBranch(data.branch || "");
+        setGitCommit(data.commit || "");
+      })
+      .catch(() => {
+        // Fallback: try to get from localStorage or show placeholder
+        setGitBranch("main");
+        setGitCommit("dev");
+      });
+  }, []);
+
+  if (import.meta.env.PROD) return null;
+
+  return (
+    <div className="fixed bottom-0 left-0 right-0 z-50 bg-zinc-900/90 border-t border-white/10 backdrop-blur-sm">
+      <div className="flex items-center justify-between px-4 py-1.5 text-[10px] font-mono">
+        <div className="flex items-center gap-3 text-zinc-400">
+          <span className="flex items-center gap-1">
+            <ExternalLink className="h-3 w-3" />
+            <span className="text-amber-400">Localhost:</span> http://localhost:5173
+          </span>
+          {gitBranch && (
+            <span className="flex items-center gap-1">
+              <GitBranch className="h-3 w-3" />
+              <span className="text-cyan-400">{gitBranch}</span>
+              {gitCommit && <span className="text-zinc-500">({gitCommit.slice(0, 7)})</span>}
+            </span>
+          )}
+        </div>
+        <div className="text-zinc-500">
+          Vercel Ready
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Core App Content ────────────────────────────────────────────────────
 const AppContent = memo(function AppContent() {
   const { user, loading } = useAuth();
@@ -296,13 +345,16 @@ const AppContent = memo(function AppContent() {
   }
 
   return (
-    <AnimatedRoutes
-      searchQuery={searchQuery}
-      externalFiles={externalFiles}
-      setExternalFiles={setExternalFiles}
-      handleRefreshStorage={handleRefreshStorage}
-      onSearchChange={handleSearchChange}
-    />
+    <>
+      <AnimatedRoutes
+        searchQuery={searchQuery}
+        externalFiles={externalFiles}
+        setExternalFiles={setExternalFiles}
+        handleRefreshStorage={handleRefreshStorage}
+        onSearchChange={handleSearchChange}
+      />
+      <DevInfoBar />
+    </>
   );
 });
 

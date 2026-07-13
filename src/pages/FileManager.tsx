@@ -3,8 +3,9 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Folder, FileText, Image, Music, Film, Archive, FileQuestion, Plus, ChevronRight, MoreVertical, Star, Share2, Copy, Move, Edit3, Trash2, LayoutGrid, List, Sparkles, EyeOff } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { fileService, FileItem, FolderItem } from "../services/fileService";
-import FileViewer from "../components/FileViewer";
+import MediaViewer from "../components/MediaViewer";
 import FolderTreeModal from "../components/FolderTreeModal";
+import { getFileIconSrc } from "../utils/thumbnailGenerator";
 
 interface FileManagerProps {
   searchQuery: string;
@@ -640,6 +641,12 @@ export default function FileManager({ searchQuery, externalFilesToUpload, onClea
                               src={file.storage_path}
                               alt={file.filename}
                               className="h-full w-full rounded-2xl object-cover"
+                              loading="lazy"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = getFileIconSrc(file.filename, file.mime_type);
+                                (e.target as HTMLImageElement).style.objectFit = 'contain';
+                                (e.target as HTMLImageElement).style.padding = '1rem';
+                              }}
                             />
                           )}
                           {file.file_category === "video" && <Film className="h-8 w-8 text-rose-500" />}
@@ -782,12 +789,13 @@ export default function FileManager({ searchQuery, externalFilesToUpload, onClea
 
       {/* Inline File Preview lightbox */}
       {selectedFileForPreview && (
-        <FileViewer
+        <MediaViewer
           file={selectedFileForPreview}
           allFiles={files}
           onClose={() => setSelectedFileForPreview(null)}
           onToggleStar={handleToggleStar}
           onTrash={handleTrashFile}
+          onNavigate={(file) => setSelectedFileForPreview(file)}
         />
       )}
 

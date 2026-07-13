@@ -1,9 +1,10 @@
 "use client";
 import React, { useState, useEffect, useCallback, memo } from "react";
-import { Video, Film, Star, Trash2, Clock, Search } from "lucide-react";
+import { Video, Film, Star, Trash2, Search, Play } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { fileService, FileItem } from "../services/fileService";
-import FileViewer from "../components/FileViewer";
+import MediaViewer from "../components/MediaViewer";
+import { getFileIconSrc, getThumbnail } from "../utils/thumbnailGenerator";
 
 // ── Format size utility ─────────────────────────────────────────────────
 function formatSize(bytes: number): string {
@@ -17,15 +18,19 @@ function formatSize(bytes: number): string {
 // ── Video Card Component ────────────────────────────────────────────────
 const VideoCard = memo(function VideoCard({
   file,
+  thumbnailSrc,
   onSelect,
   onToggleFavorite,
   onTrash,
 }: {
   file: FileItem;
+  thumbnailSrc: string;
   onSelect: (f: FileItem) => void;
   onToggleFavorite: (f: FileItem) => void;
   onTrash: (f: FileItem) => void;
 }) {
+  const [imgError, setImgError] = useState(false);
+
   return (
     <button
       onClick={() => onSelect(file)}
@@ -33,12 +38,13 @@ const VideoCard = memo(function VideoCard({
     >
       {/* Thumbnail */}
       <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-purple-900/40 to-cyan-900/40">
-        {file.thumbnail_path ? (
+        {!imgError ? (
           <img
-            src={file.thumbnail_path}
+            src={thumbnailSrc}
             alt={file.filename}
             className="h-full w-full object-cover"
             loading="lazy"
+            onError={() => setImgError(true)}
           />
         ) : (
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-purple-500/20 to-cyan-500/20">
@@ -48,17 +54,10 @@ const VideoCard = memo(function VideoCard({
       </div>
 
       {/* Play button overlay */}
-      <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-purple-500/80 shadow-lg shadow-purple-500/30 backdrop-blur-sm">
-          <svg className="ml-0.5 h-5 w-5 text-white" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8 5v14l11-7z" />
-          </svg>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-purple-500/80 shadow-lg shadow-purple-500/30 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity">
+          <Play className="ml-0.5 h-5 w-5 text-white fill-white" />
         </div>
-      </div>
-
-      {/* Duration badge */}
-      <div className="absolute bottom-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[9px] font-medium text-white/80 backdrop-blur-sm">
-        {"00:00"}
       </div>
 
       {/* Favorite button */}
@@ -85,6 +84,7 @@ export default function Videos() {
   const [selectedVideo, setSelectedVideo] = useState<FileItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
 
   const fetchVideos = useCallback(async () => {
     if (!user) return;
@@ -95,6 +95,30 @@ export default function Videos() {
         f => f.file_category === "video" || f.mime_type?.startsWith("video/")
       );
       setVideos(videoFiles);
+
+      // Use stored thumbnail_path from IndexedDB, or generate if missing
+      const thumbMap: Record<string, string> = {};
+      for (const item of videoFiles) {
+        if (item.thumbnail_path) {
+          // Use the stored thumbnail from IndexedDB
+          thumbMap[item.id] = item.thumbnail_path;
+        } else {
+          // Fallback: try to generate thumbnail
+          try {
+            const thumb = await getThumbnail(
+              item.id,
+              item.file_category,
+              item.mime_type,
+              item.filename,
+              item.storage_path
+            );
+            thumbMap[item.id] = thumb;
+          } catch {
+            thumbMap[item.id] = getFileIconSrc(item.filename, item.mime_type);
+          }
+        }
+      }
+      setThumbnails(thumbMap);
     } catch (err) {
       console.error("Error loading videos:", err);
     } finally {
@@ -174,6 +198,7 @@ export default function Videos() {
             <VideoCard
               key={video.id}
               file={video}
+              thumbnailSrc={thumbnails[video.id] || getFileIconSrc(video.filename, video.mime_type)}
               onSelect={setSelectedVideo}
               onToggleFavorite={handleToggleFavorite}
               onTrash={handleTrashVideo}
@@ -184,12 +209,13 @@ export default function Videos() {
 
       {/* Video Viewer */}
       {selectedVideo && (
-        <FileViewer
+        <MediaViewer
           file={selectedVideo}
           allFiles={videos}
           onClose={() => setSelectedVideo(null)}
           onToggleStar={async f => { await fileService.toggleStar(user!.id, f.id, !f.is_starred); fetchVideos(); }}
           onTrash={handleTrashVideo}
+          onNavigate={(file) => setSelectedVideo(file)}
         />
       )}
     </div>

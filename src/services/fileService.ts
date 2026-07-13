@@ -1,6 +1,7 @@
 import { openDB } from "./localDb";
 import { extractImageMetadata } from "./exifReader";
 import { requestCache, cacheKeys } from "../utils/requestCache";
+import { generateVideoThumbnail, getFileIconSrc } from "../utils/thumbnailGenerator";
 
 export interface FileItem {
   id: string;
@@ -156,80 +157,75 @@ export function getFileCategory(mimeType: string, filename: string): FileItem['f
 export const fileService = {
   // 1. Fetch non-trashed files in folder
   async getFiles(userId: string, folderId: string | null = null, categoryFilter?: string): Promise<FileItem[]> {
-    const cacheKey = categoryFilter 
-      ? `files:${userId}:cat:${categoryFilter}`
-      : cacheKeys.files(userId, folderId);
-    
-    return requestCache.dedup(cacheKey, async () => {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const transaction = db.transaction("files", "readonly");
-        const store = transaction.objectStore("files");
-        const request = store.getAll();
+    // NOTE: No caching here because blob URLs need to be fresh on each call
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction("files", "readonly");
+      const store = transaction.objectStore("files");
+      const request = store.getAll();
 
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => {
-          const allFiles: FileItem[] = request.result || [];
-          const filtered = allFiles
-            .filter(f => f.user_id === userId && !f.is_trashed)
-            .filter(f => {
-              if (categoryFilter) {
-                return f.file_category === categoryFilter;
-              }
-              return f.folder_id === folderId;
-            })
-            .map(f => {
-              const url = f.blob ? getObjectURL(f.id, f.blob) : "";
-              return {
-                ...f,
-                storage_path: url,
-                thumbnail_path: url
-              };
-            });
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const allFiles: FileItem[] = request.result || [];
+        const filtered = allFiles
+          .filter(f => f.user_id === userId && !f.is_trashed)
+          .filter(f => {
+            if (categoryFilter) {
+              return f.file_category === categoryFilter;
+            }
+            return f.folder_id === folderId;
+          })
+          .map(f => {
+            const url = f.blob ? getObjectURL(f.id, f.blob) : "";
+            return {
+              ...f,
+              storage_path: url,
+              thumbnail_path: f.thumbnail_path || url
+            };
+          });
 
-          filtered.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-          resolve(filtered);
-        };
-      });
-    }, 60 * 1000); // 1 minute TTL
+        filtered.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        resolve(filtered);
+      };
+    });
   },
 
   // 2. Fetch trashed files
   async getTrashedFiles(userId: string): Promise<FileItem[]> {
-    return requestCache.dedup(cacheKeys.trashed(userId), async () => {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const transaction = db.transaction("files", "readonly");
-        const store = transaction.objectStore("files");
-        const request = store.getAll();
+    // NOTE: No caching because blob URLs need to be fresh
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction("files", "readonly");
+      const store = transaction.objectStore("files");
+      const request = store.getAll();
 
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => {
-          const allFiles: FileItem[] = request.result || [];
-          const filtered = allFiles
-            .filter(f => f.user_id === userId && f.is_trashed)
-            .map(f => {
-              const url = f.blob ? getObjectURL(f.id, f.blob) : "";
-              return {
-                ...f,
-                storage_path: url,
-                thumbnail_path: url
-              };
-            });
-
-          filtered.sort((a, b) => {
-            const tA = a.trashed_at ? new Date(a.trashed_at).getTime() : 0;
-            const tB = b.trashed_at ? new Date(b.trashed_at).getTime() : 0;
-            return tB - tA;
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const allFiles: FileItem[] = request.result || [];
+        const filtered = allFiles
+          .filter(f => f.user_id === userId && f.is_trashed)
+          .map(f => {
+            const url = f.blob ? getObjectURL(f.id, f.blob) : "";
+            return {
+              ...f,
+              storage_path: url,
+              thumbnail_path: url
+            };
           });
-          resolve(filtered);
-        };
-      });
-    }, 60 * 1000);
+
+        filtered.sort((a, b) => {
+          const tA = a.trashed_at ? new Date(a.trashed_at).getTime() : 0;
+          const tB = b.trashed_at ? new Date(b.trashed_at).getTime() : 0;
+          return tB - tA;
+        });
+        resolve(filtered);
+      };
+    });
   },
 
   // 3. Fetch starred files
   async getStarredFiles(userId: string): Promise<FileItem[]> {
+    // NOTE: No caching because blob URLs need to be fresh
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction("files", "readonly");
@@ -418,13 +414,47 @@ export const fileService = {
         created_at: new Date().toISOString()
       });
 
-      transaction.oncomplete = () => {
+      transaction.oncomplete = async () => {
         if (onProgress) onProgress(100);
         const url = getObjectURL(fileId, file);
+        
+        // Generate thumbnail for videos
+        let thumbnailPath = url;
+        if (category === 'video') {
+          try {
+            thumbnailPath = await generateVideoThumbnail(url);
+          } catch {
+            thumbnailPath = getFileIconSrc(uploadName, file.type);
+          }
+        }
+        
+        // Update the record in IndexedDB with the thumbnail path
+        try {
+          const db = await openDB();
+          await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction("files", "readwrite");
+            const store = tx.objectStore("files");
+            const getRequest = store.get(fileId);
+            
+            getRequest.onsuccess = () => {
+              const fileRecord = getRequest.result;
+              if (fileRecord) {
+                fileRecord.thumbnail_path = thumbnailPath;
+                store.put(fileRecord);
+              }
+            };
+            
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (err) {
+          console.error("Failed to save thumbnail to IndexedDB:", err);
+        }
+        
         resolve({
           ...newRecord,
           storage_path: url,
-          thumbnail_path: url
+          thumbnail_path: thumbnailPath
         });
       };
       transaction.onerror = () => reject(transaction.error);

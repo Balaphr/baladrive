@@ -5,7 +5,7 @@ import {
   FolderOpen, Palette, Pin, Archive, Trash2, Copy, Search, Share2,
   QrCode, Clock, BarChart3, Star, TrendingUp, Award, Play, Music,
   Image, BookOpen, FileSpreadsheet, Crop, Pen, CheckSquare, Calendar,
-  Bell, Layout, Cloud, RefreshCw, Monitor, Wifi, Brush, Columns,
+  Bell, Layout, Cloud, RefreshCw, Monitor, Wifi, Brush, Columns, Zap
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -178,18 +178,23 @@ export default function Enterprise() {
         </div>
         <div className="relative z-10">
           <div className="inline-flex items-center gap-2 rounded-full bg-amber-500/10 border border-amber-500/20 px-3 py-1 mb-4">
-            <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+            <motion.span
+              animate={{ rotate: [0, 360] }}
+              transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+            >
+              <Zap className="h-2.5 w-2.5 text-amber-400" />
+            </motion.span>
             <span className="text-[10px] font-black uppercase tracking-widest text-amber-400">Enterprise Suite</span>
           </div>
           <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight">
-            Bala Drive{" "}
+            Novaa Drive{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
               Enterprise
             </span>
           </h1>
           <p className="mt-4 text-zinc-400 max-w-2xl text-sm leading-relaxed">
             All premium features at your fingertips. Secure, intelligent, and beautifully designed — 
-            Bala Drive Enterprise delivers a world-class file management experience.
+            Novaa Drive Enterprise delivers a world-class file management experience.
           </p>
           <div className="flex flex-wrap gap-3 mt-6">
             <span className="flex items-center gap-1.5 rounded-xl bg-white/5 border border-white/10 px-3 py-1.5 text-[10px] font-bold text-zinc-300">
