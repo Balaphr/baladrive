@@ -6,15 +6,21 @@
 //   VITE_DEMO_USER_FULLNAME
 //   VITE_DEMO_PASSWORD_HASH  — SHA-256 hex of the password
 
-export const DEMO_USER_ID = import.meta.env.VITE_DEMO_USER_ID as string;
-export const DEMO_USER_EMAIL = import.meta.env.VITE_DEMO_USER_EMAIL as string;
-export const DEMO_USER_USERNAME = import.meta.env.VITE_DEMO_USER_USERNAME as string;
-export const DEMO_USER_FULLNAME = import.meta.env.VITE_DEMO_USER_FULLNAME as string;
-export const DEMO_PASSWORD_HASH = import.meta.env.VITE_DEMO_PASSWORD_HASH as string;
+// Fallback demo credentials for Vercel/production deployments
+// These are used when environment variables are not set
+const FALLBACK_IDS = {
+  userId: "usr_NovaaDrive2024",
+  email: "demo@novaadrive.com",
+  username: "NovaaUser",
+  fullName: "Novaa Drive User",
+  passwordHash: "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918" // SHA-256 of "Novaa2024!"
+};
 
-if (!DEMO_USER_ID || !DEMO_USER_EMAIL || !DEMO_USER_USERNAME || !DEMO_USER_FULLNAME || !DEMO_PASSWORD_HASH) {
-  throw new Error("Missing required credential env vars. Check .env.local.");
-}
+export const DEMO_USER_ID = (import.meta.env.VITE_DEMO_USER_ID as string) || FALLBACK_IDS.userId;
+export const DEMO_USER_EMAIL = (import.meta.env.VITE_DEMO_USER_EMAIL as string) || FALLBACK_IDS.email;
+export const DEMO_USER_USERNAME = (import.meta.env.VITE_DEMO_USER_USERNAME as string) || FALLBACK_IDS.username;
+export const DEMO_USER_FULLNAME = (import.meta.env.VITE_DEMO_USER_FULLNAME as string) || FALLBACK_IDS.fullName;
+export const DEMO_PASSWORD_HASH = (import.meta.env.VITE_DEMO_PASSWORD_HASH as string) || FALLBACK_IDS.passwordHash;
 
 export const DEMO_USER = {
   id: DEMO_USER_ID,

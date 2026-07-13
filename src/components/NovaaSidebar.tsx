@@ -1,9 +1,9 @@
 import React, { useState, useEffect, memo, useCallback, useMemo } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 import {
   LayoutDashboard, FolderOpen, Image, Music, Share2, Trash2, Settings,
   Cloud, EyeOff, FileText, CheckSquare, Calendar, Bell, Sparkles,
-  Video, Star, Shield, ChevronLeft, X
+  Video, Star, Shield, X
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { fileService } from "../services/fileService";
@@ -64,6 +64,12 @@ const NavItem = memo(function NavItem({
   onClose: () => void;
 }) {
   const Icon = item.icon;
+  const navigate = useNavigate();
+
+  const handleClick = useCallback(() => {
+    onClose();
+    navigate(item.path);
+  }, [navigate, item.path, onClose]);
 
   const handleMouseEnter = useCallback(() => {
     // Preload route on hover
@@ -73,11 +79,10 @@ const NavItem = memo(function NavItem({
   }, [item.path]);
 
   return (
-    <Link
-      to={item.path}
-      onClick={onClose}
+    <button
+      onClick={handleClick}
       onMouseEnter={handleMouseEnter}
-      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all duration-200 ${
+      className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all duration-200 ${
         isActive
           ? "bg-gradient-to-r from-purple-500/15 to-cyan-500/10 text-white shadow-sm border border-purple-500/10"
           : "text-white/40 hover:bg-white/[0.04] hover:text-white/70"
@@ -94,7 +99,7 @@ const NavItem = memo(function NavItem({
       {isActive && (
         <div className="ml-auto h-1.5 w-1.5 rounded-full bg-purple-400 shadow-[0_0_6px_rgba(124,92,255,0.6)]" />
       )}
-    </Link>
+    </button>
   );
 });
 

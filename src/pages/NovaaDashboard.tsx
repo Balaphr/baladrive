@@ -917,7 +917,7 @@ export default function NovaaDashboard() {
   ], [navigate, darkMode]);
 
   return (
-    <div className={`transition-opacity duration-500 ${pageLoaded ? 'opacity-100' : 'opacity-0'}`}>
+    <div className={`dashboard-smooth transition-opacity duration-500 ${pageLoaded ? 'opacity-100' : 'opacity-0'}`}>
       {/* Command Palette */}
       {showCmdPalette && (
         <div className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh] bg-[#0B1020]/80 backdrop-blur-sm" onClick={() => setShowCmdPalette(false)}>

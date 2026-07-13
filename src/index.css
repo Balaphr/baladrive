@@ -456,6 +456,46 @@ main {
   -webkit-overflow-scrolling: touch;
 }
 
+/* ── 120Hz Smooth Scrolling & Motion ──────────────────────────────────── */
+/* Targets high-refresh-rate displays (120Hz+) for buttery smooth motion */
+@media (update: fast) {
+  html, body, main {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Force high refresh rate rendering - applies to dashboard content */
+.dashboard-smooth {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  /* Encourage 120Hz rendering on supported displays */
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform, scroll-position;
+  /* Smoother scroll interpolation */
+  -webkit-font-smoothing: subpixel-antialiased;
+}
+
+/* Optimize transitions for 120Hz displays */
+.dashboard-smooth * {
+  transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* High-refresh-rate optimized animations (60fps baseline, smooth on 120Hz) */
+@media (min-resolution: 2dppx) {
+  .animate-float,
+  .animate-orbit,
+  .animate-orbit-reverse,
+  .animate-glow,
+  .animate-shimmer,
+  .animate-gradient,
+  .skeleton,
+  .aurora {
+    animation-timing-function: linear;
+    will-change: transform, opacity;
+  }
+}
+
 /* Image optimization */
 img {
   content-visibility: auto;
