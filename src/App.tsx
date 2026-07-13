@@ -25,6 +25,7 @@ const Todos = lazy(() => import("./pages/Todos"));
 const CalendarPage = lazy(() => import("./pages/Calendar"));
 const RemindersPage = lazy(() => import("./pages/Reminders"));
 const Enterprise = lazy(() => import("./pages/Enterprise"));
+const Settings = lazy(() => import("./pages/Settings"));
 
 // ── Page Transition Animation ───────────────────────────────────────────
 const pageVariants = {
@@ -145,6 +146,7 @@ function preloadRoute(path: string) {
     '/calendar': () => import('./pages/Calendar'),
     '/reminders': () => import('./pages/Reminders'),
     '/enterprise': () => import('./pages/Enterprise'),
+    '/settings': () => import('./pages/Settings'),
   };
   preloadMap[path]?.();
 }
@@ -252,6 +254,10 @@ function AnimatedRoutes({
           <Route path="/calendar" element={<LazyRoute Component={CalendarPage} Skeleton={PageSkeleton} />} />
           <Route path="/reminders" element={<LazyRoute Component={RemindersPage} Skeleton={PageSkeleton} />} />
           <Route path="/enterprise" element={<LazyRoute Component={Enterprise} Skeleton={PageSkeleton} />} />
+          <Route 
+            path="/settings" 
+            element={<LazyRoute Component={Settings} Skeleton={PageSkeleton} props={{ storageRefreshKey }} />} 
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AnimatePresence>

@@ -47,7 +47,7 @@ const navSections = [
     label: "System",
     items: [
       { name: "Trash", path: "/trash", icon: Trash2 },
-      { name: "Settings", path: "/profile", icon: Settings },
+      { name: "Settings", path: "/settings", icon: Settings },
       { name: "Enterprise", path: "/enterprise", icon: Sparkles },
     ],
   },

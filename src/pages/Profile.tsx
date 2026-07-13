@@ -242,13 +242,16 @@ export default function Profile({ storageRefreshKey }: ProfileProps) {
     setPwdLoading(true);
     await new Promise(r => setTimeout(r, 400));
     try {
-      const raw = localStorage.getItem('local_users');
+      const { hashPassword, verifyPassword } = await import("../config/credentials");
+      const raw = localStorage.getItem('novaa_users');
       const users: any[] = raw ? JSON.parse(raw) : [];
-      const idx = users.findIndex(u => u.id === user?.id);
+      const idx = users.findIndex((u: any) => u.id === user?.id);
       if (idx === -1) { setPwdMsg({ type: 'error', text: 'User not found.' }); return; }
-      if (users[idx].password !== currentPwd) { setPwdMsg({ type: 'error', text: 'Current password is incorrect.' }); return; }
-      users[idx].password = newPwd;
-      localStorage.setItem('local_users', JSON.stringify(users));
+      const valid = await verifyPassword(currentPwd, users[idx].passwordHash);
+      if (!valid) { setPwdMsg({ type: 'error', text: 'Current password is incorrect.' }); return; }
+      users[idx].passwordHash = await hashPassword(newPwd);
+      delete users[idx].password;
+      localStorage.setItem('novaa_users', JSON.stringify(users));
       setPwdMsg({ type: 'success', text: 'Password changed successfully!' });
       setCurrentPwd(''); setNewPwd(''); setConfirmPwd('');
       setTimeout(() => setShowChangePwd(false), 1500);
