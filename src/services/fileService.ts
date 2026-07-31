@@ -2,6 +2,9 @@ import { openDB } from "./localDb";
 import { extractImageMetadata } from "./exifReader";
 import { requestCache, cacheKeys } from "../utils/requestCache";
 import { generateVideoThumbnail, getFileIconSrc } from "../utils/thumbnailGenerator";
+import { scanFile, quickScan } from "./virusScanService";
+import { isOcrCandidate, extractText, getCachedOcr, setCachedOcr } from "./ocrService";
+import { versionHistoryService } from "./versionHistoryService";
 
 export interface FileItem {
   id: string;
@@ -356,7 +359,13 @@ export const fileService = {
   ): Promise<FileItem> {
     const category = getFileCategory(file.type, file.name);
 
-    // Local IndexedDB Mode
+    // ─── Virus Scan ────────────────────────────────────────────────────────
+    const scanReport = quickScan(file);
+    if (scanReport.result === "infected") {
+      throw new Error(`Upload blocked: ${scanReport.threats.join(", ")}`);
+    }
+
+    // ─── Local IndexedDB Mode ──────────────────────────────────────────────
     const db = await openDB();
     if (onProgress) onProgress(20);
 

@@ -7,9 +7,20 @@
       "config": {
         "distDir": "dist"
       }
+    },
+    {
+      "src": "backend/server.js",
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": ["backend/**"]
+      }
     }
   ],
   "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "/backend/server.js"
+    },
     {
       "src": "/assets/(.*)",
       "headers": {
@@ -20,5 +31,9 @@
       "src": "/(.*)",
       "dest": "/index.html"
     }
-  ]
+  ],
+  "env": {
+    "DB_TYPE": "sqlite",
+    "JWT_SECRET": "vercel-novaa-drive-secret"
+  }
 }

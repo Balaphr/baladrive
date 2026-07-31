@@ -1,5 +1,5 @@
 const DB_NAME = "NovaDriveDB";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -60,6 +60,13 @@ export function openDB(): Promise<IDBDatabase> {
         const junctionStore = db.createObjectStore("album_photos", { keyPath: "id" });
         junctionStore.createIndex("albumId", "album_id", { unique: false });
         junctionStore.createIndex("photoId", "photo_id", { unique: false });
+      }
+
+      // Store file versions (for version history)
+      if (!db.objectStoreNames.contains("file_versions")) {
+        const versionsStore = db.createObjectStore("file_versions", { keyPath: "id" });
+        versionsStore.createIndex("fileId", "file_id", { unique: false });
+        versionsStore.createIndex("versionNumber", "version_number", { unique: false });
       }
     };
   });

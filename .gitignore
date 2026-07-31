@@ -12,10 +12,17 @@ dist
 dist-ssr
 *.local
 
+# Backend
+backend/node_modules
+backend/uploads
+backend/*.db
+backend/novaa_drive.db
+
 # Environment files - never commit secrets
 .env.local
 .env.*.local
 .env.production
+backend/.env
 
 # Security - never commit keys or certs
 *.pem

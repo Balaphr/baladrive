@@ -49,6 +49,7 @@ const navSections = [
       { name: "Trash", path: "/trash", icon: Trash2 },
       { name: "Settings", path: "/settings", icon: Settings },
       { name: "Enterprise", path: "/enterprise", icon: Sparkles },
+      { name: "Cloud", path: "/cloud", icon: Cloud },
     ],
   },
 ];
